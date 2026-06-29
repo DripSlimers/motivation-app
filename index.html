@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Оценка мотивации</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg: var(--tg-theme-bg-color, #0f0f14);
+  --text: var(--tg-theme-text-color, #f0f0f8);
+  --hint: var(--tg-theme-hint-color, #8888a8);
+  --link: var(--tg-theme-link-color, #7c5cfc);
+  --btn: var(--tg-theme-button-color, #7c5cfc);
+  --btn-text: var(--tg-theme-button-text-color, #ffffff);
+  --secondary-bg: var(--tg-theme-secondary-bg-color, #17171f);
+  --accent:#7c5cfc;
+  --accent2:#a78bfa;
+  --border:rgba(255,255,255,0.08);
+  --surface:rgba(255,255,255,0.04);
+  --success:#34d399;
+  --warn:#fbbf24;
+}
+html,body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  min-height:100vh;
+  line-height:1.6;
+  overflow-x:hidden;
+}
+
+/* SCREENS */
+.screen{display:none;flex-direction:column;min-height:100vh}
+.screen.active{display:flex}
+
+/* WELCOME */
+.welcome{padding:40px 24px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.welcome-icon{width:80px;height:80px;border-radius:24px;background:rgba(124,92,252,.15);display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 24px}
+.welcome h1{font-family:'Manrope',sans-serif;font-size:24px;font-weight:800;margin-bottom:10px;letter-spacing:-0.3px}
+.welcome h1 span{color:var(--accent2)}
+.welcome p{color:var(--hint);font-size:14px;max-width:280px;margin:0 auto 32px;line-height:1.6}
+.info-cards{width:100%;display:flex;flex-direction:column;gap:8px;margin-bottom:32px}
+.info-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px;text-align:left}
+.info-card-icon{font-size:20px;flex-shrink:0}
+.info-card-text{font-size:13px;color:var(--hint)}
+.info-card-text strong{color:var(--text);display:block;font-size:13px;margin-bottom:1px}
+.btn-start{width:100%;padding:16px;background:var(--btn);color:var(--btn-text);border:none;border-radius:14px;font-size:16px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;letter-spacing:-.2px}
+.btn-start:active{transform:scale(0.97);opacity:.9}
+
+/* PROGRESS */
+.progress-bar-wrap{padding:12px 20px 0;background:var(--bg);position:sticky;top:0;z-index:10;border-bottom:1px solid var(--border)}
+.progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--hint);margin-bottom:8px}
+.progress-bar{height:3px;background:var(--border);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .4s ease}
+
+/* QUESTION */
+.q-screen{flex-direction:column}
+.q-body{padding:16px 20px 120px;flex:1}
+.q-num{font-size:11px;font-weight:600;color:var(--accent2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px}
+.q-tip{font-size:12px;color:var(--hint);background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:10px 12px;margin-bottom:16px;line-height:1.5}
+
+/* STATEMENT */
+.statement{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;transition:border-color .2s,background .2s}
+.statement.active{border-color:var(--accent);background:rgba(124,92,252,.08)}
+.stmt-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.stmt-badge{background:var(--accent);color:#fff;font-size:10px;font-weight:700;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.stmt-letter-text{font-size:10px;font-weight:600;color:var(--accent2);letter-spacing:1px;text-transform:uppercase}
+.stmt-text{font-size:14px;color:var(--text);margin-bottom:14px;line-height:1.5}
+
+/* SLIDER STYLED */
+.slider-row{display:flex;align-items:center;gap:10px}
+.slider-num{font-size:12px;color:var(--hint);min-width:14px;text-align:center}
+.tg-slider{flex:1;-webkit-appearance:none;appearance:none;height:6px;background:var(--border);border-radius:99px;outline:none;cursor:pointer}
+.tg-slider::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--btn);cursor:pointer;border:3px solid var(--bg);box-shadow:0 2px 8px rgba(124,92,252,.4)}
+.score-pill{background:var(--accent);color:#fff;font-size:13px;font-weight:700;min-width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* SUM */
+.sum-row{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 20px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:16px}
+.sum-number{font-size:22px;font-weight:700;font-family:'Manrope',sans-serif}
+.sum-number.ok{color:var(--success)}
+.sum-number.bad{color:var(--warn)}
+.sum-label{font-size:13px;color:var(--hint)}
+
+/* NAV */
+.q-nav{position:fixed;bottom:0;left:0;right:0;padding:12px 20px;background:var(--bg);border-top:1px solid var(--border)}
+.nav-inner{display:flex;gap:10px;max-width:600px;margin:0 auto}
+.btn-back{flex:0 0 52px;height:52px;background:var(--surface);border:1px solid var(--border);border-radius:14px;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.btn-back:active{transform:scale(.95)}
+.btn-next{flex:1;height:52px;background:var(--btn);color:var(--btn-text);border:none;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.btn-next:active{transform:scale(.97)}
+.btn-next:disabled{background:var(--border);color:var(--hint);cursor:not-allowed;transform:none}
+
+/* RESULTS */
+.results-screen{flex-direction:column}
+.results-body{padding:16px 20px 32px;flex:1}
+.result-hero{text-align:center;padding:20px 0 24px;border-bottom:1px solid var(--border);margin-bottom:20px}
+.result-hero h2{font-family:'Manrope',sans-serif;font-size:22px;font-weight:800;margin-bottom:6px}
+.result-hero p{font-size:13px;color:var(--hint)}
+
+/* SCORE CARDS */
+.scores-list{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.score-row{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:12px;transition:border-color .2s}
+.score-row.rank1{border-color:var(--accent);background:rgba(124,92,252,.08)}
+.score-row.rank2{border-color:rgba(124,92,252,.4)}
+.score-row.rank3{border-color:rgba(124,92,252,.2)}
+.score-emoji{font-size:22px;flex-shrink:0}
+.score-info{flex:1;min-width:0}
+.score-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.score-bar-bg{height:3px;background:var(--border);border-radius:99px;margin-top:5px;overflow:hidden}
+.score-bar-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .6s ease}
+.score-right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0}
+.score-val{font-size:20px;font-weight:800;font-family:'Manrope',sans-serif;color:var(--accent2)}
+.level-tag{font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;letter-spacing:.5px}
+.level-high{background:rgba(124,92,252,.2);color:var(--accent2)}
+.level-mid{background:rgba(251,191,36,.15);color:var(--warn)}
+.level-low{background:rgba(136,136,168,.1);color:var(--hint)}
+
+/* CHART */
+.chart-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px}
+.section-title{font-size:11px;font-weight:600;color:var(--hint);letter-spacing:1px;text-transform:uppercase;margin-bottom:14px}
+.chart-canvas-wrap{position:relative;height:260px}
+
+/* INTERP */
+.interp-section{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:20px}
+.interp-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.interp-item:last-child{border-bottom:none;padding-bottom:0}
+.interp-item:first-child{padding-top:0}
+.interp-icon-wrap{width:40px;height:40px;border-radius:12px;background:rgba(124,92,252,.12);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.interp-content h4{font-size:13px;font-weight:600;margin-bottom:3px}
+.interp-content p{font-size:12px;color:var(--hint);line-height:1.55}
+
+.btn-again{width:100%;padding:16px;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s}
+.btn-again:active{transform:scale(.97)}
+
+/* RESULT ACTIONS */
+.result-actions{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.btn-share{width:100%;padding:16px;background:var(--btn);color:var(--btn-text);border:none;border-radius:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-share:active{transform:scale(.97);opacity:.9}
+.btn-row{display:flex;gap:10px}
+.btn-ghost{flex:1;padding:14px;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:14px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-ghost:active{transform:scale(.97)}
+
+/* SHARE MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.active{display:flex}
+.modal{background:var(--secondary-bg);border:1px solid var(--border);border-radius:20px;width:100%;max-width:420px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-head{padding:18px 20px 12px;text-align:center}
+.modal-head h3{font-family:'Manrope',sans-serif;font-size:17px;font-weight:700;margin-bottom:2px}
+.modal-head p{font-size:12px;color:var(--hint)}
+.modal-img-wrap{flex:1;overflow:auto;padding:0 20px;display:flex;align-items:center;justify-content:center;min-height:160px}
+.modal-img-wrap img{width:100%;max-width:300px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);display:block}
+.modal-loader{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--hint);font-size:13px;padding:40px 0}
+.spinner{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal-actions{padding:14px 20px;display:flex;flex-direction:column;gap:10px}
+.modal-actions .btn-row{gap:10px}
+.modal-close{background:none;border:none;color:var(--hint);font-size:14px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;padding:6px}
+</style>
+</head>
+<body>
+
+<!-- WELCOME -->
+<div class="screen active" id="screen-welcome">
+  <div class="welcome">
+    <div class="welcome-icon">🧠</div>
+    <h1>Оценка <span>мотивации</span></h1>
+    <p>Узнайте, что движет вами в работе — деньги, влияние, знания или что-то другое</p>
+    <div class="info-cards">
+      <div class="info-card">
+        <div class="info-card-icon">📋</div>
+        <div class="info-card-text"><strong>36 вопросов</strong>Займёт около 10 минут</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">⚖️</div>
+        <div class="info-card-text"><strong>Распределение баллов</strong>Распределите 3 балла между двумя утверждениями</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-icon">📊</div>
+        <div class="info-card-text"><strong>9 факторов мотивации</strong>Получите детальный профиль с визуализацией</div>
+      </div>
+    </div>
+    <button class="btn-start" onclick="startTest()">Начать тест →</button>
+  </div>
+</div>
+
+<!-- QUESTION -->
+<div class="screen" id="screen-q">
+  <div class="progress-bar-wrap">
+    <div class="progress-meta">
+      <span id="prog-text">Вопрос 1 из 36</span>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="q-body">
+    <div class="q-num" id="q-num">Вопрос 1</div>
+    <div class="q-tip">Распределите <strong>3 балла</strong> — любое сочетание: 0+3, 1+2, 2+1, 3+0</div>
+
+    <div class="statement" id="stmt-a">
+      <div class="stmt-header">
+        <div class="stmt-badge" id="badge-letter-a">A</div>
+        <span class="stmt-letter-text" id="factor-a">Фактор A</span>
+      </div>
+      <div class="stmt-text" id="text-a">—</div>
+      <div class="slider-row">
+        <span class="slider-num">0</span>
+        <input type="range" class="tg-slider" id="slider-a" min="0" max="3" value="0" step="1">
+        <span class="slider-num">3</span>
+        <div class="score-pill" id="pill-a">0</div>
+      </div>
+    </div>
+
+    <div class="statement" id="stmt-b">
+      <div class="stmt-header">
+        <div class="stmt-badge" id="badge-letter-b">B</div>
+        <span class="stmt-letter-text" id="factor-b">Фактор B</span>
+      </div>
+      <div class="stmt-text" id="text-b">—</div>
+      <div class="slider-row">
+        <span class="slider-num">0</span>
+        <input type="range" class="tg-slider" id="slider-b" min="0" max="3" value="0" step="1">
+        <span class="slider-num">3</span>
+        <div class="score-pill" id="pill-b">0</div>
+      </div>
+    </div>
+
+    <div class="sum-row">
+      <div class="sum-number bad" id="sum-val">0</div>
+      <div class="sum-label">из 3 баллов распределено</div>
+    </div>
+  </div>
+
+  <div class="q-nav">
+    <div class="nav-inner">
+      <button class="btn-back" id="btn-back" onclick="prev()">←</button>
+      <button class="btn-next" id="btn-next" onclick="next()" disabled>Далее →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="screen" id="screen-results">
+  <div class="results-body">
+    <div class="result-hero">
+      <h2>Ваш профиль мотивации</h2>
+      <p>Результат на основе 36 вопросов</p>
+    </div>
+
+    <div class="scores-list" id="scores-list"></div>
+
+    <div class="chart-section">
+      <div class="section-title">Радар мотивации</div>
+      <div class="chart-canvas-wrap">
+        <canvas id="radarChart" role="img" aria-label="Радарная диаграмма мотивации по 9 факторам"></canvas>
+      </div>
+    </div>
+
+    <div class="interp-section">
+      <div class="section-title">Топ-3 фактора — что это значит</div>
+      <div id="interp-list"></div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn-share" onclick="openShareCard()">📸 Сохранить картинкой</button>
+      <div class="btn-row">
+        <button class="btn-ghost" onclick="shareResult()">📤 Поделиться</button>
+        <button class="btn-ghost" onclick="restart()">↺ Заново</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SHARE MODAL -->
+<div class="modal-overlay" id="share-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Ваша карточка результата</h3>
+      <p>Сохраните или отправьте в историю / другу</p>
+    </div>
+    <div class="modal-img-wrap" id="modal-img-wrap">
+      <div class="modal-loader" id="modal-loader">
+        <div class="spinner"></div>
+        <span>Рисуем карточку...</span>
+      </div>
+      <img id="result-img" alt="Карточка результата" style="display:none">
+    </div>
+    <div class="modal-actions">
+      <div class="btn-row">
+        <button class="btn-ghost" onclick="downloadCard()">📥 Сохранить</button>
+        <button class="btn-share" style="flex:1" onclick="shareCard()">📤 Поделиться</button>
+      </div>
+      <button class="modal-close" onclick="closeShareCard()">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Init Telegram WebApp
+const tg = window.Telegram?.WebApp;
+if(tg){
+  tg.ready();
+  tg.expand();
+}
+
+const QUESTIONS = [
+  {n:1,pairs:[{l:'A',t:'Меня удовлетворит только очень высокий уровень жизни'},{l:'B',t:'Я хочу иметь значительное влияние на окружающих'}]},
+  {n:2,pairs:[{l:'C',t:'Меня удовлетворяет только тот результат работы, который сам по себе представляет настоящую ценность.'},{l:'D',t:'Я хочу быть экспертом во всем, что делаю'}]},
+  {n:3,pairs:[{l:'E',t:'Я хочу использовать свои творческие способности в работе'},{l:'F',t:'Мне особенно важно работать с людьми, которые мне нравятся'}]},
+  {n:4,pairs:[{l:'G',t:'Мне нравится самому определять себе задачи и порядок их выполнения.'},{l:'H',t:'Я хочу быть уверен в своей финансовой защищенности'}]},
+  {n:5,pairs:[{l:'I',t:'Признание и уважение окружающих очень важны для меня'},{l:'A',t:'Я просто хочу быть богатым'}]},
+  {n:6,pairs:[{l:'B',t:'Я хочу занимать значимую руководящую должность'},{l:'C',t:'Я делаю то, что считаю значимым, даже если это и не приносит материального вознаграждения.'}]},
+  {n:7,pairs:[{l:'D',t:'Мне интересно получать новые знания и опыт, даже если они получены ценой больших усилий.'},{l:'E',t:'Я хочу добиваться результатов, которые окружающие будут связывать только со мной.'}]},
+  {n:8,pairs:[{l:'F',t:'Я хочу установить прочные отношения с моими коллегами.'},{l:'G',t:'Мне хотелось бы самому планировать свой день.'}]},
+  {n:9,pairs:[{l:'A',t:'Я буду доволен, только если у меня будет достаточное количество материальных благ.'},{l:'D',t:'Я хочу продемонстрировать себе лично, что я настоящий профессионал своего дела'}]},
+  {n:10,pairs:[{l:'C',t:'Моя работа - это часть моего поиска смысла жизни'},{l:'E',t:'Я хочу, чтобы на результатах моего труда стояло мое имя'}]},
+  {n:11,pairs:[{l:'A',t:'Мое стремление - позволить себе любой каприз.'},{l:'H',t:'Меня привлекает работа, обеспечивающая защищенность в долгосрочной перспективе'}]},
+  {n:12,pairs:[{l:'B',t:'Я хочу получить должность, которая позволит мне значительно влиять на окружающих'},{l:'D',t:'Мне бы хотелось стать специалистом в своей области.'}]},
+  {n:13,pairs:[{l:'C',t:'Для меня важен положительный вклад моего труда в развитие общества.'},{l:'F',t:'Для меня важны близкие отношения с коллегами'}]},
+  {n:14,pairs:[{l:'E',t:'Я хочу иметь возможность широко применять свои творческие способности'},{l:'G',t:'Я предпочел бы быть хозяином самому себе.'}]},
+  {n:15,pairs:[{l:'F',t:'Особое удовлетворение мне принесли бы дружеские отношения с коллегами'},{l:'H',t:'Я хочу планировать свою жизнь и быть уверенным в завтрашнем дне'}]},
+  {n:16,pairs:[{l:'A',t:'Я хочу иметь возможность легко тратить деньги.'},{l:'E',t:'Я искренне хочу быть новатором на рабочем месте.'}]},
+  {n:17,pairs:[{l:'B',t:'Если честно, то я хочу раздавать указания окружающим.'},{l:'F',t:'Для меня близкие отношения с окружающими по-настоящему важны.'}]},
+  {n:18,pairs:[{l:'C',t:'Я рассматриваю свою карьеру, как часть поиска более глобального смысла жизни'},{l:'G',t:'Я хочу сам принимать решения и готов нести за них ответственность.'}]},
+  {n:19,pairs:[{l:'D',t:'Мне бы хотелось, чтобы меня признали настоящим знатоком своего дела'},{l:'H',t:'Я буду чувствовать себя комфортно, только если у меня будет стабильная карьера'}]},
+  {n:20,pairs:[{l:'A',t:'Я желаю иметь все атрибуты богатства'},{l:'F',t:'Мне важно быть частью коллектива.'}]},
+  {n:21,pairs:[{l:'B',t:'Я люблю выполнять обязанности, которые дают мне контроль над работой других.'},{l:'G',t:'Мне важно самому выбирать себе задания.'}]},
+  {n:22,pairs:[{l:'C',t:'Я бы полностью посвятил себя работе, если бы считал, что результат ценнен сам по себе.'},{l:'H',t:'Мне было бы приятно ощущать уверенность в своем благосостоянии на момент выхода на пенсию'}]},
+  {n:23,pairs:[{l:'I',t:'Прикладывая сверхусилия к выполнению сложной задачи, я рассчитываю получить похвалу от руководства и признание коллег'},{l:'F',t:'Я хочу знакомиться на работе с новыми людьми'}]},
+  {n:24,pairs:[{l:'B',t:'Мне хотелось бы нести ответственность за людей и ресурсы'},{l:'E',t:'Я хочу создавать то, что до меня никто не делал.'}]},
+  {n:25,pairs:[{l:'C',t:'По большому счету я делаю то, что считаю важным, а не то, что способствует моему продвижению по карьерной лестнице.'},{l:'I',t:'Для меня важно общественное признание'}]},
+  {n:26,pairs:[{l:'E',t:'Я хочу выполнять работу по-своему, не так, как другие.'},{l:'H',t:'Как правило, я выбираю безопасный вариант.'}]},
+  {n:27,pairs:[{l:'B',t:'Я хочу, чтобы окружающие обращались ко мне за советом, просили, чтобы я руководил их действиями.'},{l:'I',t:'Мне приятно, когда руководство замечает мои достижения.'}]},
+  {n:28,pairs:[{l:'A',t:'Меня привлекает высокий уровень жизни'},{l:'G',t:'Я не хочу, чтобы меня жестко контролировал начальник на работе.'}]},
+  {n:29,pairs:[{l:'E',t:'Я хочу, чтобы результаты моей работы ассоциировались с моим именем.'},{l:'I',t:'Для меня важно неформальное признание со стороны коллег'}]},
+  {n:30,pairs:[{l:'B',t:'Я предпочитаю руководить'},{l:'H',t:'Я испытываю беспокойство, когда не могу прогнозировать карьеру на далекую перспективу.'}]},
+  {n:31,pairs:[{l:'D',t:'Мне бы хотелось обладать ценными специальными знаниями.'},{l:'G',t:'Я бы получал удовольствие от отсутствия необходимости отчитываться перед другими.'}]},
+  {n:32,pairs:[{l:'G',t:'Мне не нравится быть винтиком в большой машине'},{l:'I',t:'Я хочу официального признания моих достижений окружающими.'}]},
+  {n:33,pairs:[{l:'A',t:'Я готов делать многое за материальное вознаграждение.'},{l:'C',t:'Я рассматриваю работу, как способ эффективного личного развития'}]},
+  {n:34,pairs:[{l:'I',t:'Для меня важно получать высокую оценку за сделанную работу'},{l:'H',t:'Меня всегда привлекает защищенное будущее'}]},
+  {n:35,pairs:[{l:'F',t:'При благоприятном климате на рабочем месте остальное не важно'},{l:'D',t:'Особое удовлетворение я бы испытал от возможности внести экспертный вклад в работу.'}]},
+  {n:36,pairs:[{l:'I',t:'Мне нравятся символы и атрибуты успешного сотрудника: дипломы, памятные награды от руководства'},{l:'D',t:'Я стремлюсь достичь высокого уровня компетенции как специалист.'}]},
+];
+
+const FACTORS = {
+  A:{name:'Материальное вознаграждение',emoji:'💰',short:'Деньги'},
+  B:{name:'Власть и влияние',emoji:'👑',short:'Власть'},
+  C:{name:'Значимость результата',emoji:'🎯',short:'Смысл'},
+  D:{name:'Знания',emoji:'📚',short:'Знания'},
+  E:{name:'Творчество',emoji:'🎨',short:'Творчество'},
+  F:{name:'Принадлежность',emoji:'🤝',short:'Команда'},
+  G:{name:'Независимость',emoji:'🦅',short:'Свобода'},
+  H:{name:'Защищённость',emoji:'🛡',short:'Стабильность'},
+  I:{name:'Признание',emoji:'⭐',short:'Признание'},
+};
+
+const INTERP = {
+  A:'Высокий уровень жизни и материальный достаток — ваш ключевой мотиватор. Деньги для вас маркер успеха и свободы.',
+  B:'Вы стремитесь к лидерству и влиянию. Управление людьми и ответственность вас заряжают.',
+  C:'Вам важен глубокий смысл в работе. Вы вкладываетесь туда, где видите настоящую ценность.',
+  D:'Профессиональный рост и экспертиза — ваш приоритет. Вы хотите быть лучшим в своём деле.',
+  E:'Вы созданы для творчества. Рутина вас гасит, а возможность создавать новое — зажигает.',
+  F:'Атмосфера и отношения в команде критически важны для вашей эффективности.',
+  G:'Автономия и самостоятельность — ваше топливо. Жёсткий контроль демотивирует вас.',
+  H:'Стабильность и уверенность в будущем дают вам фундамент для продуктивной работы.',
+  I:'Признание вашего вклада и достижений — важный источник вашей мотивации.',
+};
+
+// Ссылка на ваш бот/мини-апп - подставьте после создания в @BotFather
+const SHARE_LINK = 'https://t.me/simukovich';
+const SHARE_CAPTION = 'Прошел тест на мотивацию. Узнай, что движет тобой:';
+
+let current = 0;
+let answers = new Array(36).fill(null);
+let radarChart = null;
+let cardBlob = null;
+let cardUrl = null;
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function startTest(){
+  showScreen('screen-q');
+  updateQ();
+}
+
+function updateQ(){
+  const q = QUESTIONS[current];
+  document.getElementById('q-num').textContent = `Вопрос ${current+1}`;
+  document.getElementById('badge-letter-a').textContent = 'А';
+  document.getElementById('factor-a').textContent = 'Вариант А';
+  document.getElementById('text-a').textContent = q.pairs[0].t;
+  document.getElementById('badge-letter-b').textContent = 'Б';
+  document.getElementById('factor-b').textContent = 'Вариант Б';
+  document.getElementById('text-b').textContent = q.pairs[1].t;
+
+  const saved = answers[current];
+  const va = saved ? saved[0] : 0;
+  const vb = saved ? saved[1] : 0;
+  document.getElementById('slider-a').value = va;
+  document.getElementById('slider-b').value = vb;
+  document.getElementById('pill-a').textContent = va;
+  document.getElementById('pill-b').textContent = vb;
+  updateSum();
+  updateProgress();
+  document.getElementById('btn-back').style.visibility = current === 0 ? 'hidden' : 'visible';
+
+  // Telegram BackButton
+  if(tg?.BackButton){
+    if(current > 0){ tg.BackButton.show(); tg.BackButton.onClick(prev); }
+    else tg.BackButton.hide();
+  }
+}
+
+function updateSum(){
+  const va = parseInt(document.getElementById('slider-a').value);
+  const vb = parseInt(document.getElementById('slider-b').value);
+  const sum = va + vb;
+  const el = document.getElementById('sum-val');
+  el.textContent = sum;
+  el.className = 'sum-number ' + (sum===3?'ok':'bad');
+  const btnNext = document.getElementById('btn-next');
+  btnNext.disabled = sum !== 3;
+  btnNext.textContent = current===35 ? 'Завершить ✓' : 'Далее →';
+
+  if(sum===3) answers[current]=[va,vb];
+
+  document.getElementById('stmt-a').className = 'statement'+(va>0?' active':'');
+  document.getElementById('stmt-b').className = 'statement'+(vb>0?' active':'');
+}
+
+function updateProgress(){
+  const pct = Math.round((current/36)*100);
+  document.getElementById('prog-text').textContent = `Вопрос ${current+1} из 36`;
+  document.getElementById('prog-pct').textContent = pct+'%';
+  document.getElementById('prog-fill').style.width = pct+'%';
+}
+
+document.getElementById('slider-a').addEventListener('input',function(){
+  const va=parseInt(this.value), vb=3-va;
+  document.getElementById('slider-b').value=vb;
+  document.getElementById('pill-a').textContent=va;
+  document.getElementById('pill-b').textContent=vb;
+  updateSum();
+  if(tg) tg.HapticFeedback?.selectionChanged();
+});
+document.getElementById('slider-b').addEventListener('input',function(){
+  const vb=parseInt(this.value), va=3-vb;
+  document.getElementById('slider-a').value=va;
+  document.getElementById('pill-a').textContent=va;
+  document.getElementById('pill-b').textContent=vb;
+  updateSum();
+  if(tg) tg.HapticFeedback?.selectionChanged();
+});
+
+function next(){
+  if(tg) tg.HapticFeedback?.impactOccurred('light');
+  if(current<35){ current++; updateQ(); window.scrollTo(0,0); }
+  else showResults();
+}
+function prev(){
+  if(current>0){ current--; updateQ(); window.scrollTo(0,0); }
+  else{ showScreen('screen-welcome'); if(tg?.BackButton) tg.BackButton.hide(); }
+}
+
+function calcScores(){
+  const s={A:0,B:0,C:0,D:0,E:0,F:0,G:0,H:0,I:0};
+  QUESTIONS.forEach((q,i)=>{
+    const ans=answers[i];
+    if(ans){ s[q.pairs[0].l]+=ans[0]; s[q.pairs[1].l]+=ans[1]; }
+  });
+  return s;
+}
+
+function showResults(){
+  if(tg?.BackButton) tg.BackButton.hide();
+  cardBlob=null;
+  if(cardUrl){ URL.revokeObjectURL(cardUrl); cardUrl=null; }
+  showScreen('screen-results');
+  document.getElementById('prog-fill').style.width='100%';
+  document.getElementById('prog-pct').textContent='100%';
+
+  const scores = calcScores();
+  const sorted = Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const max = sorted[0][1];
+
+  // Score list
+  const list = document.getElementById('scores-list');
+  list.innerHTML='';
+  sorted.forEach(([key,val],i)=>{
+    const pct = max>0?Math.round((val/max)*100):0;
+    const rankClass = i===0?'rank1':i===1?'rank2':i===2?'rank3':'';
+    const level = val>=14?'<span class="level-tag level-high">Высокий</span>':val>=10?'<span class="level-tag level-mid">Средний</span>':'<span class="level-tag level-low">Низкий</span>';
+    const row=document.createElement('div');
+    row.className=`score-row ${rankClass}`;
+    row.innerHTML=`
+      <div class="score-emoji">${FACTORS[key].emoji}</div>
+      <div class="score-info">
+        <div class="score-name">${FACTORS[key].name}</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="score-right">
+        <div class="score-val">${val}</div>
+        ${level}
+      </div>`;
+    list.appendChild(row);
+  });
+
+  // Radar
+  if(radarChart){ radarChart.destroy(); radarChart=null; }
+  const isDark = window.matchMedia('(prefers-color-scheme:dark)').matches || (tg?.colorScheme==='dark');
+  const radarLabels = sorted.map(([k])=>FACTORS[k].short);
+  const radarData = sorted.map(([,v])=>v);
+  radarChart = new Chart(document.getElementById('radarChart'),{
+    type:'radar',
+    data:{
+      labels:radarLabels,
+      datasets:[{
+        data:radarData,
+        borderColor:'rgba(124,92,252,1)',
+        backgroundColor:'rgba(124,92,252,0.15)',
+        borderWidth:2,
+        pointBackgroundColor:'rgba(124,92,252,1)',
+        pointRadius:4,
+        pointHoverRadius:6,
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{r:{
+        min:0,
+        ticks:{color:'rgba(136,136,168,.8)',font:{size:9},backdropColor:'transparent',stepSize:6},
+        grid:{color:'rgba(255,255,255,0.07)'},
+        angleLines:{color:'rgba(255,255,255,0.07)'},
+        pointLabels:{color:'rgba(170,170,204,.9)',font:{size:10}}
+      }}
+    }
+  });
+
+  // Interp top 3
+  const interp = document.getElementById('interp-list');
+  interp.innerHTML='';
+  sorted.slice(0,3).forEach(([key,val])=>{
+    const d=document.createElement('div');
+    d.className='interp-item';
+    d.innerHTML=`
+      <div class="interp-icon-wrap">${FACTORS[key].emoji}</div>
+      <div class="interp-content">
+        <h4>${FACTORS[key].name} — ${val} баллов</h4>
+        <p>${INTERP[key]}</p>
+      </div>`;
+    interp.appendChild(d);
+  });
+
+  if(tg) tg.HapticFeedback?.notificationOccurred('success');
+}
+
+/* ============ ГЕНЕРАЦИЯ КАРТОЧКИ-КАРТИНКИ ============ */
+
+// Хайрес-радар на отдельном canvas для вставки в карточку
+function buildExportRadar(sorted){
+  return new Promise(resolve=>{
+    const cv=document.createElement('canvas');
+    cv.width=820; cv.height=820;
+    const ch=new Chart(cv,{
+      type:'radar',
+      data:{
+        labels:sorted.map(([k])=>FACTORS[k].short),
+        datasets:[{
+          data:sorted.map(([,v])=>v),
+          borderColor:'rgba(167,139,250,1)',
+          backgroundColor:'rgba(124,92,252,0.22)',
+          borderWidth:3,
+          pointBackgroundColor:'rgba(167,139,250,1)',
+          pointRadius:5,
+        }]
+      },
+      options:{
+        responsive:false, animation:false, devicePixelRatio:2,
+        plugins:{legend:{display:false}},
+        scales:{r:{
+          min:0,
+          ticks:{color:'rgba(160,160,190,.7)',font:{size:15},backdropColor:'transparent',stepSize:6},
+          grid:{color:'rgba(255,255,255,0.12)'},
+          angleLines:{color:'rgba(255,255,255,0.12)'},
+          pointLabels:{color:'rgba(220,220,245,.95)',font:{size:21,weight:'600'}}
+        }}
+      }
+    });
+    // animation:false - рисуется сразу, даём кадр на отрисовку
+    requestAnimationFrame(()=>{
+      const url=cv.toDataURL('image/png');
+      ch.destroy();
+      resolve(url);
+    });
+  });
+}
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+async function buildResultCard(){
+  const scores=calcScores();
+  const sorted=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const radarUrl=await buildExportRadar(sorted);
+  try{ await document.fonts.ready; }catch(e){}
+
+  const W=1080,H=1920;
+  const c=document.createElement('canvas');
+  c.width=W; c.height=H;
+  const ctx=c.getContext('2d');
+
+  // фон
+  const g=ctx.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#16111f'); g.addColorStop(1,'#0a0a11');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // фиолетовое свечение сверху
+  const glow=ctx.createRadialGradient(W/2,300,40,W/2,300,640);
+  glow.addColorStop(0,'rgba(124,92,252,0.20)');
+  glow.addColorStop(1,'rgba(124,92,252,0)');
+  ctx.fillStyle=glow; ctx.fillRect(0,0,W,760);
+
+  ctx.textAlign='center';
+
+  // верхняя метка
+  ctx.fillStyle='#a78bfa';
+  ctx.font="700 30px 'Inter', sans-serif";
+  ctx.fillText('О Ц Е Н К А   М О Т И В А Ц И И', W/2, 120);
+
+  // заголовок
+  ctx.fillStyle='#f3f1fb';
+  ctx.font="800 78px 'Manrope', 'Inter', sans-serif";
+  ctx.fillText('Мой профиль', W/2, 210);
+
+  // главный мотиватор
+  const top=sorted[0];
+  ctx.fillStyle='#9a9ac0';
+  ctx.font="400 30px 'Inter', sans-serif";
+  ctx.fillText('Главный мотиватор - '+FACTORS[top[0]].name, W/2, 268);
+
+  // радар
+  await new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      const size=720;
+      ctx.drawImage(img,(W-size)/2,300,size,size);
+      res();
+    };
+    img.onerror=()=>res();
+    img.src=radarUrl;
+  });
+
+  // топ-3 карточки
+  let y=1100;
+  ctx.textAlign='left';
+  const medals=['1','2','3'];
+  sorted.slice(0,3).forEach(([k,v],i)=>{
+    const cardX=70, cardW=W-140, cardH=140;
+    ctx.fillStyle = i===0 ? 'rgba(124,92,252,0.16)' : 'rgba(255,255,255,0.05)';
+    roundRect(ctx,cardX,y,cardW,cardH,24); ctx.fill();
+    ctx.strokeStyle = i===0 ? 'rgba(167,139,250,0.6)' : 'rgba(255,255,255,0.08)';
+    ctx.lineWidth=2; roundRect(ctx,cardX,y,cardW,cardH,24); ctx.stroke();
+
+    // эмодзи
+    ctx.font="56px 'Inter', sans-serif";
+    ctx.textAlign='center';
+    ctx.fillText(FACTORS[k].emoji, cardX+74, y+92);
+
+    // место
+    ctx.fillStyle='#a78bfa';
+    ctx.font="700 26px 'Inter', sans-serif";
+    ctx.textAlign='left';
+    ctx.fillText('#'+medals[i], cardX+150, y+52);
+
+    // название
+    ctx.fillStyle='#f3f1fb';
+    ctx.font="700 38px 'Manrope', 'Inter', sans-serif";
+    ctx.fillText(FACTORS[k].name, cardX+150, y+98);
+
+    // балл
+    ctx.fillStyle='#a78bfa';
+    ctx.font="800 64px 'Manrope', 'Inter', sans-serif";
+    ctx.textAlign='right';
+    ctx.fillText(v, cardX+cardW-40, y+92);
+
+    y+=cardH+20;
+  });
+
+  // футер
+  ctx.textAlign='center';
+  ctx.fillStyle='#7c5cfc';
+  ctx.font="700 40px 'Manrope', 'Inter', sans-serif";
+  ctx.fillText('@simukovich', W/2, H-110);
+  ctx.fillStyle='#8888a8';
+  ctx.font="400 28px 'Inter', sans-serif";
+  ctx.fillText('Пройди тест на мотивацию сам', W/2, H-64);
+
+  return new Promise(res=>c.toBlob(b=>res(b),'image/png',1));
+}
+
+async function ensureCard(){
+  if(cardBlob) return cardBlob;
+  cardBlob=await buildResultCard();
+  if(cardUrl) URL.revokeObjectURL(cardUrl);
+  cardUrl=URL.createObjectURL(cardBlob);
+  return cardBlob;
+}
+
+/* ============ МОДАЛКА + ШЭР ============ */
+
+async function openShareCard(){
+  if(tg) tg.HapticFeedback?.impactOccurred('light');
+  const modal=document.getElementById('share-modal');
+  const loader=document.getElementById('modal-loader');
+  const img=document.getElementById('result-img');
+  img.style.display='none';
+  loader.style.display='flex';
+  modal.classList.add('active');
+  try{
+    await ensureCard();
+    img.src=cardUrl;
+    img.onload=()=>{ loader.style.display='none'; img.style.display='block'; };
+  }catch(e){
+    loader.querySelector('span').textContent='Не удалось нарисовать карточку';
+  }
+}
+
+function closeShareCard(){
+  document.getElementById('share-modal').classList.remove('active');
+}
+
+function downloadCard(){
+  if(!cardUrl) return;
+  if(tg) tg.HapticFeedback?.impactOccurred('light');
+  const a=document.createElement('a');
+  a.href=cardUrl;
+  a.download='Мой_профиль_мотивации.png';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// Поделиться картинкой (нативный шэр в историю/другу), с фолбэком на ссылку
+async function shareCard(){
+  if(tg) tg.HapticFeedback?.impactOccurred('light');
+  try{
+    await ensureCard();
+    const file=new File([cardBlob],'motivation.png',{type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], text:SHARE_CAPTION+' '+SHARE_LINK});
+      return;
+    }
+  }catch(e){
+    if(e && e.name==='AbortError') return;
+  }
+  shareViaTelegram();
+}
+
+// Кнопка "Поделиться" на экране результатов
+async function shareResult(){
+  if(tg) tg.HapticFeedback?.impactOccurred('light');
+  try{
+    await ensureCard();
+    const file=new File([cardBlob],'motivation.png',{type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], text:SHARE_CAPTION+' '+SHARE_LINK});
+      return;
+    }
+  }catch(e){
+    if(e && e.name==='AbortError') return;
+  }
+  shareViaTelegram();
+}
+
+// Фолбэк: системный диалог Telegram "Поделиться ссылкой"
+function shareViaTelegram(){
+  const url='https://t.me/share/url?url='+encodeURIComponent(SHARE_LINK)+'&text='+encodeURIComponent(SHARE_CAPTION);
+  if(tg && tg.openTelegramLink){ tg.openTelegramLink(url); }
+  else window.open(url,'_blank');
+}
+
+function restart(){
+  current=0;
+  answers=new Array(36).fill(null);
+  cardBlob=null;
+  if(cardUrl){ URL.revokeObjectURL(cardUrl); cardUrl=null; }
+  document.getElementById('slider-a').value=0;
+  document.getElementById('slider-b').value=0;
+  document.getElementById('pill-a').textContent=0;
+  document.getElementById('pill-b').textContent=0;
+  showScreen('screen-welcome');
+}
+</script>
+</body>
+</html>
